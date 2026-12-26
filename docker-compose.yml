@@ -1,0 +1,34 @@
+
+# Two containers: our API + a PostgreSQL database
+services:
+  db:
+    image: postgres:16
+    container_name: postgres-db
+    ports:
+      - "5433:5432"  # Windows port 5433 -> container port 5432
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "123456"
+      POSTGRES_DB: student_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d student_db"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: fastapi-app
+    ports:
+      - "8000:8000"
+    environment:
+      # Use service name "db", not localhost
+      DATABASE_URL: postgresql://postgres:123456@db:5432/student_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
